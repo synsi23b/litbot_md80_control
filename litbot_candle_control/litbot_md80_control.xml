@@ -1,0 +1,10 @@
+<library path="litbot_md80_control">
+  <class name="litbot_md80_control/CandleWrapper"
+    type="litbot_md80_control::CandleWrapper"
+    base_class_type="hardware_interface::SystemInterface"
+  >
+    <description>
+      ros2 control wrapper for mabrobotics candle
+    </description>
+  </class>
+</library>

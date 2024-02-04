@@ -1,0 +1,35 @@
+#ifndef LITBOT_MD80_CONTROL__VISIBILITY_CONTROL_H_
+#define LITBOT_MD80_CONTROL__VISIBILITY_CONTROL_H_
+
+// This logic was borrowed (then namespaced) from the examples on the gcc wiki:
+//     https://gcc.gnu.org/wiki/Visibility
+
+#if defined _WIN32 || defined __CYGWIN__
+#ifdef __GNUC__
+#define LITBOT_MD80_CONTROL__VISIBILITY_EXPORT __attribute__((dllexport))
+#define LITBOT_MD80_CONTROL__VISIBILITY_IMPORT __attribute__((dllimport))
+#else
+#define LITBOT_MD80_CONTROL__VISIBILITY_EXPORT __declspec(dllexport)
+#define LITBOT_MD80_CONTROL__VISIBILITY_IMPORT __declspec(dllimport)
+#endif
+#ifdef LITBOT_MD80_CONTROL__VISIBILITY_BUILDING_DLL
+#define LITBOT_MD80_CONTROL__VISIBILITY_PUBLIC LITBOT_MD80_CONTROL__VISIBILITY_EXPORT
+#else
+#define LITBOT_MD80_CONTROL__VISIBILITY_PUBLIC LITBOT_MD80_CONTROL__VISIBILITY_IMPORT
+#endif
+#define LITBOT_MD80_CONTROL__VISIBILITY_PUBLIC_TYPE LITBOT_MD80_CONTROL__VISIBILITY_PUBLIC
+#define LITBOT_MD80_CONTROL__VISIBILITY_LOCAL
+#else
+#define LITBOT_MD80_CONTROL__VISIBILITY_EXPORT __attribute__((visibility("default")))
+#define LITBOT_MD80_CONTROL__VISIBILITY_IMPORT
+#if __GNUC__ >= 4
+#define LITBOT_MD80_CONTROL__VISIBILITY_PUBLIC __attribute__((visibility("default")))
+#define LITBOT_MD80_CONTROL__VISIBILITY_LOCAL __attribute__((visibility("hidden")))
+#else
+#define LITBOT_MD80_CONTROL__VISIBILITY_PUBLIC
+#define LITBOT_MD80_CONTROL__VISIBILITY_LOCAL
+#endif
+#define LITBOT_MD80_CONTROL__VISIBILITY_PUBLIC_TYPE
+#endif
+
+#endif  // LITBOT_MD80_CONTROL__VISIBILITY_CONTROL_H_

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(litrobotics_control)
+project(litbot_candle_control)
 
 # Default to C++14
 if(NOT CMAKE_CXX_STANDARD)
@@ -14,64 +14,70 @@ if("$ENV{ROS_DISTRO}" STREQUAL "humble")
   add_compile_definitions(ROS_HUMBLE)
 endif()
 
-
 # find dependencies
-find_package(ament_cmake REQUIRED)
-find_package(ament_cmake_python REQUIRED)
-find_package(hardware_interface REQUIRED)
-find_package(pluginlib REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(rclpy REQUIRED)
-find_package(urdf REQUIRED)
-find_package(urdf_parser_plugin REQUIRED)
-find_package(urdfdom REQUIRED)
-find_package(urdfdom_headers REQUIRED)
-
-
-
-find_package(litrobotics_msgs REQUIRED)
-
-find_package(PkgConfig)
-pkg_check_modules(SERIAL libserial)
-
-
-add_library(${PROJECT_NAME} SHARED src/litrobotics_hw_interface.cpp)
-
-target_include_directories(${PROJECT_NAME} PRIVATE include ${serial_INCLUDE_DIRS} ${rclcpp_INCLUDE_DIRS})
-
-ament_target_dependencies(${PROJECT_NAME} hardware_interface pluginlib rclcpp urdf urdf_parser_plugin urdfdom urdfdom_headers litrobotics_msgs)
-target_link_libraries(${PROJECT_NAME} ${SERIAL_LIBRARIES})
-
-pluginlib_export_plugin_description_file(hardware_interface ${PROJECT_NAME}.xml)
-
-ament_python_install_package(${PROJECT_NAME})
-# Install Python executables
-install(PROGRAMS
-  scripts/synrpc_python_srv.py
-  scripts/calibration.py
-  scripts/test_srv.py
-  DESTINATION lib/${PROJECT_NAME}
-)
-
-install(TARGETS ${PROJECT_NAME} DESTINATION lib)
-install(DIRECTORY include DESTINATION include)
-install(DIRECTORY
-  config description
-  DESTINATION share/${PROJECT_NAME}/
-)
-
-ament_export_include_directories(include)
-ament_export_libraries(${PROJECT_NAME})
-ament_export_dependencies(
+set(THIS_PACKAGE_INCLUDE_DEPENDS
   hardware_interface
   pluginlib
   rclcpp
-  litrobotics_msgs
-  urdf
-  urdf_parser_plugin
-  urdfdom
-  urdfdom_headers
-  ${SERIAL_LIBRARIES}
+  rclcpp_components
+  rclcpp_lifecycle
+  candle_ros2
+)
+
+find_package(ament_cmake REQUIRED)
+foreach(Dependency IN ITEMS ${THIS_PACKAGE_INCLUDE_DEPENDS})
+  find_package(${Dependency} REQUIRED)
+endforeach()
+
+add_library(
+  litbot_md80_control
+  SHARED
+  src/candle_wrapper.cpp
+)
+
+
+target_compile_features(litbot_md80_control PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
+target_compile_options(litbot_md80_control PUBLIC -fPIC -Wl,--no-undefined)
+
+target_include_directories(litbot_md80_control PUBLIC include)
+ament_target_dependencies(litbot_md80_control ${THIS_PACKAGE_INCLUDE_DEPENDS})
+
+# prevent pluginlib from using boost
+target_compile_definitions(litbot_md80_control PUBLIC "PLUGINLIB__DISABLE_BOOST_FUNCTIONS")
+
+pluginlib_export_plugin_description_file(hardware_interface litbot_md80_control.xml)
+
+install(
+  TARGETS
+  litbot_md80_control
+  RUNTIME DESTINATION bin
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+)
+
+install(
+  DIRECTORY include/
+  DESTINATION include
+)
+
+if(BUILD_TESTING)
+  #find_package(ament_cmake_gmock REQUIRED)
+  #find_package(ros2_control_test_assets REQUIRED)
+
+  #ament_add_gmock(test_canopen_system test/test_canopen_system.cpp)
+  #target_include_directories(test_canopen_system PRIVATE include)
+  #ament_target_dependencies(
+    #test_canopen_system ${THIS_PACKAGE_INCLUDE_DEPENDS} ros2_control_test_assets)
+endif()
+
+ament_export_include_directories(
+  include
+)
+ament_export_libraries(
+  litbot_md80_control
+)
+ament_export_dependencies(
+  ${THIS_PACKAGE_INCLUDE_DEPENDS}
 )
 
 ament_package()
