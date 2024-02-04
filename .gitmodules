@@ -1,0 +1,3 @@
+[submodule "candle_ros2"]
+	path = candle_ros2
+	url = https://git.leap-in-time.de/lit-bot/candle_ros2.git
