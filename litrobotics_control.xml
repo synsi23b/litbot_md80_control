@@ -1,0 +1,10 @@
+<library path="litrobotics_control">
+  <class name="litrobotics_control/LitroboticsHWIterface"
+    type="litrobotics_control::LitroboticsHWIterface"
+    base_class_type="hardware_interface::SystemInterface"
+  >
+    <description>
+      Hardware interface for the LIT Robot
+    </description>
+  </class>
+</library>
