@@ -1,14 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="md80_demo">
-    <xacro:include filename="$(find litbot_canopen_launch)/urdf/litbot_control/materials.xacro" />
-    <link name="world" />
-    <xacro:include filename="$(find litbot_canopen_launch)/urdf/litbot_control/rarm.xacro"/>
-
-    <xacro:rarm_macro
-      parent="world"
-      >
-        <origin xyz="0 0 0" rpy="0 0 0" />
-    </xacro:rarm_macro>
+    <xacro:include filename="$(find litbot_canopen_launch)/urdf/litbot_control/litbot_structure.xacro"/>
 
     <!-- litbot control system description maping physical motors to ROS joints -->
     <ros2_control name="md80_demo_system" type="system">
@@ -30,6 +22,18 @@
         </joint>
         <joint name="RArm_Elbow_0">
             <param name="md80_id">103</param>
+        </joint>
+        <joint name="LArm_Shoulder_0">
+            <param name="md80_id">200</param>
+        </joint>
+        <joint name="LArm_Shoulder_1">
+            <param name="md80_id">201</param>
+        </joint>
+        <joint name="LArm_Shoulder_2">
+            <param name="md80_id">202</param>
+        </joint>
+        <joint name="LArm_Elbow_0">
+            <param name="md80_id">203</param>
         </joint>
     </ros2_control>
 </robot>

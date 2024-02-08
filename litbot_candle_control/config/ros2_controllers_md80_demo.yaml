@@ -14,7 +14,7 @@ demo_position_controller:
       - RArm_Shoulder_1
       - RArm_Shoulder_2
       - RArm_Elbow_0
-      # - LArm_Shoulder_0
-      # - LArm_Shoulder_1
-      # - LArm_Shoulder_2
-      # - LArm_Elbow_0
+      - LArm_Shoulder_0
+      - LArm_Shoulder_1
+      - LArm_Shoulder_2
+      - LArm_Elbow_0
