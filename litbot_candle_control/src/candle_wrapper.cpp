@@ -1,17 +1,10 @@
 #include "litbot_candle_control/candle_wrapper.hpp"
-#include <hardware_interface/types/hardware_interface_type_values.hpp>
-#include "rclcpp/rclcpp.hpp"
-#include <chrono>
-using namespace std::chrono_literals;
-// #include <urdf/urdf/model.h>
 
-// #include <chrono>
+
+
+// #include <urdf/urdf/model.h>
 // using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
 
-namespace
-{
-auto const kLogger = rclcpp::get_logger("CandleWrapper");
-}
 
 namespace litbot_md80_control
 {
@@ -67,10 +60,22 @@ namespace litbot_md80_control
 		spin_thread_ = std::make_unique<std::thread>(&CandleWrapper::sub_spin, this);
 		md80_pub_ = node_->create_publisher<candle_ros2::msg::MotionCommand>("/md80/motion_command", 10);
 		md80_sub_ = node_->create_subscription<sensor_msgs::msg::JointState>("/md80/joint_states", 10, std::bind(&CandleWrapper::md80_joint_state_fb, this, std::placeholders::_1));
-
+		
+		
+		md80_add_motor_client_ = node_->create_client<candle_ros2::srv::AddMd80s>("/candle_ros2_node/add_md80s"); 
 		md80_enable_client_ = node_->create_client<candle_ros2::srv::GenericMd80Msg>("/candle_ros2_node/enable_md80s");
 		md80_disable_client_ = node_->create_client<candle_ros2::srv::GenericMd80Msg>("/candle_ros2_node/disable_md80s");
-		md80_add_motor_client_ = node_->create_client<candle_ros2::srv::AddMd80s>("/candle_ros2_node/add_md80s");
+		md80_zero_client_ = node_->create_client<candle_ros2::srv::GenericMd80Msg>("/candle_ros2_node/zero_md80s");
+		md80_set_mode_client_ = node_->create_client<candle_ros2::srv::SetModeMd80s>("/candle_ros2_node/set_mode_md80s");
+
+		md80_add_motor_request_ = std::make_shared<candle_ros2::srv::AddMd80s::Request>();
+		md80_generic_request_ = std::make_shared<candle_ros2::srv::GenericMd80Msg::Request>();
+		md80_set_mode_request_ = std::make_shared<candle_ros2::srv::SetModeMd80s::Request>();
+
+		md80_add_motor_request_->drive_ids = commsg_.drive_ids;
+		md80_generic_request_->drive_ids = commsg_.drive_ids;
+		md80_set_mode_request_->drive_ids = commsg_.drive_ids;
+		md80_set_mode_request_->mode.resize(count, "IMPEDANCE");
 
 		// for(std::string& joint_name : joint_names)
 		// 	joints.push_back(Joint(info_.hardware_parameters[joint_name + "_name"], std::stod(info_.hardware_parameters[joint_name + "_max_position"])));
@@ -139,10 +144,11 @@ namespace litbot_md80_control
 		const rclcpp_lifecycle::State & /*previous_state*/)
 	{
 		RCLCPP_INFO(kLogger, "Configuring ...please wait...");
-		auto res = addmd80_service_call(md80_add_motor_client_);
+		auto res = tmpl_service_call(md80_add_motor_client_, md80_add_motor_request_);
+		//auto res = addmd80_service_call(md80_add_motor_client_);
 		if(res == hardware_interface::CallbackReturn::SUCCESS)
 		{
-			res = generic_service_call(md80_enable_client_);
+			res = tmpl_service_call(md80_set_mode_client_, md80_set_mode_request_);
 		}
 		return res;
 	}
@@ -153,7 +159,6 @@ namespace litbot_md80_control
 		RCLCPP_INFO(kLogger, "Cleaning up ...please wait...");
 
 		try {
-			generic_service_call(md80_disable_client_);
 			//std::this_thread::sleep_for(std::chrono::milliseconds(2000));
 			executor_->cancel();
 			printf("Joining...");
@@ -173,98 +178,6 @@ namespace litbot_md80_control
 		return hardware_interface::CallbackReturn::SUCCESS;
 	}
 
-	hardware_interface::CallbackReturn CandleWrapper::generic_service_call(rclcpp::Client<candle_ros2::srv::GenericMd80Msg>::SharedPtr client)
-	{
-		bool success = false;
-		try {
-			//std::this_thread::sleep_for(std::chrono::milliseconds(2000));
-			auto req = std::make_shared<candle_ros2::srv::GenericMd80Msg::Request>();
-			// copy drive ids from motion command message;
-			req->drive_ids = commsg_.drive_ids;
-			while (!client->wait_for_service(1s)) {
-				if (!rclcpp::ok()) {
-					RCLCPP_ERROR(kLogger, "Interrupted while waiting for the service. Exiting.");
-					return hardware_interface::CallbackReturn::FAILURE;
-				}
-				RCLCPP_INFO(kLogger, "service %s not available, waiting again...", client->get_service_name());
-			}
-			auto result = client->async_send_request(req);
-			auto futstate = result.wait_for(5s);
-			// Wait for the result.
-			if (futstate == std::future_status::ready)
-			{
-				auto glambda = [](auto a) { return a; };
-				auto res = result.get();
-				auto& drvs = res->drives_success;
-				success = std::all_of(drvs.begin(), drvs.end(), glambda);
-				if(success)
-					RCLCPP_INFO(kLogger, "%s drives_success all motors", client->get_service_name());
-				else
-				{
-					for(uint i = 0; i < drvs.size(); ++i)
-					{
-						RCLCPP_INFO(kLogger, "%s failed for Motor %d", client->get_service_name(), commsg_.drive_ids[i]);
-					}
-				}
-			} else {
-				RCLCPP_ERROR(kLogger, "Failed to call service %s", client->get_service_name());
-			}
-		} catch (std::exception& e) {
-			RCLCPP_INFO(kLogger, "Error configuring hardware!");
-			RCLCPP_INFO(kLogger, e.what());
-			return hardware_interface::CallbackReturn::ERROR;
-		}
-		if(success)
-			return hardware_interface::CallbackReturn::SUCCESS;
-		return hardware_interface::CallbackReturn::FAILURE;
-	}
-
-	hardware_interface::CallbackReturn CandleWrapper::addmd80_service_call(rclcpp::Client<candle_ros2::srv::AddMd80s>::SharedPtr client)
-	{
-		bool success = false;
-		try {
-			//std::this_thread::sleep_for(std::chrono::milliseconds(2000));
-			auto req = std::make_shared<candle_ros2::srv::AddMd80s::Request>();
-			// copy drive ids from motion command message;
-			req->drive_ids = commsg_.drive_ids;
-			while (!client->wait_for_service(1s)) {
-				if (!rclcpp::ok()) {
-					RCLCPP_ERROR(kLogger, "Interrupted while waiting for the service. Exiting.");
-					return hardware_interface::CallbackReturn::FAILURE;
-				}
-				RCLCPP_INFO(kLogger, "service %s not available, waiting again...", client->get_service_name());
-			}
-			auto result = client->async_send_request(req);
-			auto futstate = result.wait_for(5s);
-			// Wait for the result.
-			if (futstate == std::future_status::ready)
-			{
-				auto glambda = [](auto a) { return a; };
-				auto res = result.get();
-				auto& drvs = res->drives_success;
-				success = std::all_of(drvs.begin(), drvs.end(), glambda);
-				if(success)
-					RCLCPP_INFO(kLogger, "%s drives_success all motors; total motors: %d", client->get_service_name(), res->total_number_of_drives);
-				else
-				{
-					for(uint i = 0; i < drvs.size(); ++i)
-					{
-						RCLCPP_INFO(kLogger, "%s failed to add Motor %d", client->get_service_name(), commsg_.drive_ids[i]);
-					}
-				}
-			} else {
-				RCLCPP_ERROR(kLogger, "Failed to call service %s", client->get_service_name());
-			}
-		} catch (std::exception& e) {
-			RCLCPP_INFO(kLogger, "Error configuring hardware!");
-			RCLCPP_INFO(kLogger, e.what());
-			return hardware_interface::CallbackReturn::ERROR;
-		}
-		if(success)
-			return hardware_interface::CallbackReturn::SUCCESS;
-		return hardware_interface::CallbackReturn::FAILURE;
-	}
-
 	hardware_interface::CallbackReturn CandleWrapper::on_activate(
 		const rclcpp_lifecycle::State & /*previous_state*/)
 	{
@@ -272,6 +185,7 @@ namespace litbot_md80_control
 		
 		// code that runs when starting the motors
 		// e.g. setting controller parameters
+		tmpl_service_call(md80_enable_client_, md80_generic_request_);
 
 		RCLCPP_INFO(kLogger, "Successfully activated!");
 
@@ -284,6 +198,7 @@ namespace litbot_md80_control
 		RCLCPP_INFO(kLogger, "Deactivating ...please wait...");
 
 		// code that runs when starting the motors
+		tmpl_service_call(md80_disable_client_, md80_generic_request_);
 
 		RCLCPP_INFO(kLogger, "Successfully deactivated!");
 
