@@ -1,0 +1,19 @@
+demo_position_controller/commands:
+    type: std_msgs/msg/Float64MultiArray
+    RArm_Shoulder_0:
+        min: -1
+        max: 1
+        to: data[0]
+    RArm_Shoulder_1:
+        min: -1
+        max: 1
+        to: data[1]
+    RArm_Shoulder_2:
+        min: -1
+        max: 1
+        to: data[2]
+    RArm_Elbow_0:
+        min: -1
+        max: 1
+        to: data[3]
+

@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="md80_demo">
+    <xacro:include filename="$(find litbot_canopen_launch)/urdf/litbot_control/materials.xacro" />
+    <link name="world" />
+    <xacro:include filename="$(find litbot_canopen_launch)/urdf/litbot_control/rarm.xacro"/>
+
+    <xacro:rarm_macro
+      parent="world"
+      >
+        <origin xyz="0 0 0" rpy="0 0 0" />
+    </xacro:rarm_macro>
+
+    <!-- litbot control system description maping physical motors to ROS joints -->
+    <ros2_control name="md80_demo_system" type="system">
+        <hardware>
+            <plugin>litbot_md80_control/CandleWrapper</plugin>
+            <!-- <param name="bus_config">${bus_config}</param>
+            <param name="master_config">${master_config}</param>
+            <param name="can_interface_name">${can_interface_name}</param>
+            <param name="master_bin">"${master_bin}"</param> -->
+        </hardware>
+        <joint name="RArm_Shoulder_0">
+            <param name="md80_id">100</param>
+        </joint>
+        <joint name="RArm_Shoulder_1">
+            <param name="md80_id">101</param>
+        </joint>
+        <joint name="RArm_Shoulder_2">
+            <param name="md80_id">102</param>
+        </joint>
+        <joint name="RArm_Elbow_0">
+            <param name="md80_id">103</param>
+        </joint>
+    </ros2_control>
+</robot>

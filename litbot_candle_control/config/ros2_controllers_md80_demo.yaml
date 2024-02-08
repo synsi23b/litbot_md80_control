@@ -1,0 +1,20 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    demo_position_controller:
+      type: position_controllers/JointGroupPositionController
+
+demo_position_controller:
+  ros__parameters:
+    joints:
+      - RArm_Shoulder_0
+      - RArm_Shoulder_1
+      - RArm_Shoulder_2
+      - RArm_Elbow_0
+      # - LArm_Shoulder_0
+      # - LArm_Shoulder_1
+      # - LArm_Shoulder_2
+      # - LArm_Elbow_0
