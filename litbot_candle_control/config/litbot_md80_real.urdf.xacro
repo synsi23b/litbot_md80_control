@@ -24,16 +24,16 @@
             <param name="md80_id">103</param>
         </joint> -->
         <joint name="LArm_Shoulder_0">
-            <param name="md80_id">423</param>
+            <param name="md80_id">200</param>
         </joint>
         <joint name="LArm_Shoulder_1">
-            <param name="md80_id">419</param>
+            <param name="md80_id">201</param>
         </joint>
         <joint name="LArm_Shoulder_2">
-            <param name="md80_id">415</param>
+            <param name="md80_id">202</param>
         </joint>
         <joint name="LArm_Elbow_0">
-            <param name="md80_id">417</param>
+            <param name="md80_id">203</param>
         </joint>
     </ros2_control>
 </robot>

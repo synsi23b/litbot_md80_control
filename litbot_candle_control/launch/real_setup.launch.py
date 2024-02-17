@@ -54,7 +54,7 @@ def generate_launch_description():
         package="candle_ros2",
         executable="candle_ros2_node",
         output="both",
-        arguments=["USB", "1M"],
+        arguments=["USB", "8M"],
     )
 
     candle_ros2_dummy_node = Node(
